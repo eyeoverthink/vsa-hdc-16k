@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { DEFAULT_DIMS, HyperVector, IntegerAccumulator, ItemMemory } from '../src/vsa-hdc.js';
+import {
+  DEFAULT_DIMS,
+  HyperVector,
+  IntegerAccumulator,
+  ItemMemory,
+  ProceduralCodebook,
+  cosineSimilarityF64,
+} from '../src/vsa-hdc.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -97,4 +104,25 @@ test('Cross-runtime Node <-> Python exact SplitMix64 hex bit-parity', () => {
   for (let i = 0; i < labels.length; i++) {
     assert.equal(HyperVector.fromLabel(labels[i]).toHex(), pyOut[i]);
   }
+});
+
+test('ProceduralCodebook stores 8B seeds with 256:1 bit-packed ratio & projectTo512D preserves routing similarity', () => {
+  const cb = new ProceduralCodebook(DEFAULT_DIMS);
+  cb.register('alpha');
+  cb.register('beta');
+
+  assert.ok(cb.materialize('alpha').equals(HyperVector.fromLabel('alpha')));
+  assert.ok(cb.bindLabels('alpha', 'beta').equals(HyperVector.fromLabel('alpha').bind(HyperVector.fromLabel('beta'))));
+
+  const fp = cb.footprintReport();
+  assert.equal(fp.entries, 2);
+  assert.equal(fp.seedStorageBytes, 16);
+  assert.equal(fp.ratioVsBitPacked, 256);
+  assert.equal(fp.ratioVsFloat64, 16384);
+
+  const pAlpha = cb.materialize('alpha').projectTo512D(512);
+  const pBeta = cb.materialize('beta').projectTo512D(512);
+  assert.equal(pAlpha.length, 512);
+  assert.ok(Math.abs(cosineSimilarityF64(pAlpha, pAlpha) - 1.0) < 1e-12);
+  assert.ok(Math.abs(cosineSimilarityF64(pAlpha, pBeta)) < 0.15);
 });

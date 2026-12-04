@@ -132,6 +132,97 @@ export class HyperVector {
     }
     return out;
   }
+
+  /**
+   * Projects 16,384-D binary HyperVector into a lower-dimensional Float64 routing vector
+   * (default 512-D: sums normalized +-1 bits across contiguous 32-bit blocks per coordinate).
+   */
+  projectTo512D(targetDims = 512) {
+    if (!Number.isInteger(targetDims) || targetDims < 1 || this.dims % targetDims !== 0) {
+      throw new Error(`targetDims (${targetDims}) must evenly divide dims (${this.dims})`);
+    }
+    const blockBits = this.dims / targetDims;
+    const out = new Float64Array(targetDims);
+    for (let d = 0; d < targetDims; d++) {
+      const startBit = d * blockBits;
+      let sum = 0;
+      for (let b = 0; b < blockBits; b++) {
+        const bitIdx = startBit + b;
+        const word = this.words[bitIdx >>> 6];
+        const isOne = ((word >> BigInt(bitIdx & 63)) & 1n) === 1n;
+        sum += isOne ? 1 : -1;
+      }
+      out[d] = sum / Math.sqrt(blockBits);
+    }
+    return out;
+  }
+}
+
+export function cosineSimilarityF64(a, b) {
+  if (a.length !== b.length) throw new Error('Dimension mismatch');
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  const denom = Math.sqrt(na) * Math.sqrt(nb);
+  return denom === 0 ? 0 : dot / denom;
+}
+
+/**
+ * Lazy SplitMix64 Procedural Codebook:
+ * Persists only 8-byte BigInt seeds per label and expands 16,384-D vectors on-demand.
+ * Exact bit-parity with HyperVector.fromLabel while reducing persistent storage 256:1 vs bit-packed
+ * (2,048 B -> 8 B) and 16,384:1 vs Float64 (131,072 B -> 8 B).
+ */
+export class ProceduralCodebook {
+  constructor(dims = DEFAULT_DIMS) {
+    this.dims = dims;
+    this.seeds = new Map();
+  }
+
+  register(label, explicitSeed = null) {
+    const key = String(label);
+    const seed = explicitSeed !== null ? BigInt(explicitSeed) & MASK64 : seedFromLabel(key);
+    this.seeds.set(key, seed);
+    return seed;
+  }
+
+  materialize(label) {
+    const key = String(label);
+    let seed = this.seeds.get(key);
+    if (seed === undefined) {
+      seed = this.register(key);
+    }
+    return HyperVector.fromSeed(seed, this.dims);
+  }
+
+  bindLabels(labelA, labelB) {
+    return this.materialize(labelA).bind(this.materialize(labelB));
+  }
+
+  similarityLabels(labelA, labelB) {
+    return this.materialize(labelA).similarity(this.materialize(labelB));
+  }
+
+  footprintReport() {
+    const count = this.seeds.size;
+    const seedBytes = count * 8;
+    const bitPackedBytes = count * (this.dims / 8);
+    const float64Bytes = count * this.dims * 8;
+    return {
+      entries: count,
+      dims: this.dims,
+      seedStorageBytes: seedBytes,
+      bitPackedEquivalentBytes: bitPackedBytes,
+      float64EquivalentBytes: float64Bytes,
+      ratioVsBitPacked: count === 0 ? 0 : Number((bitPackedBytes / seedBytes).toFixed(1)),
+      ratioVsFloat64: count === 0 ? 0 : Number((float64Bytes / seedBytes).toFixed(1)),
+    };
+  }
 }
 
 export class IntegerAccumulator {

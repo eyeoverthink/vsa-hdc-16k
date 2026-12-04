@@ -1,13 +1,14 @@
 {
   "name": "vsa-hdc-16k",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Zero-dependency 16,384-D MAP-VSA / Hyperdimensional Computing engine with SplitMix64 bit-exact Node.js + Python parity, integer superposition, cyclic permutation, and holographic analogy.",
+  "description": "Zero-dependency 16,384-D MAP-VSA / Hyperdimensional Computing engine with SplitMix64 bit-exact Node.js + Python parity, lazy ProceduralCodebook, 512-D routing projection, integer superposition, cyclic permutation, and holographic analogy.",
   "license": "Apache-2.0",
   "main": "./src/vsa-hdc.js",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "benchmark": "node ./scripts/benchmark-capacity.mjs"
+    "benchmark": "node ./scripts/benchmark-capacity.mjs",
+    "benchmark:procedural": "node ./scripts/benchmark-procedural.mjs"
   },
   "repository": {
     "type": "git",

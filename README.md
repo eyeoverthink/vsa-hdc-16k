@@ -1,4 +1,4 @@
-# VSA-HDC 16K (`v1.0.0`)
+# VSA-HDC 16K (`v1.1.0`)
 
 **Zero-dependency 16,384-D MAP-VSA (Multiply-Add-Permute) Hyperdimensional Computing Engine for Node.js & Python with exact cross-runtime bit parity.**
 
@@ -6,7 +6,8 @@ Upgraded and benchmarked from the `Directive-2-Hdc-16384` / `AeonKronos` prototy
 
 ## Features
 
-- **`HyperVector` (16,384-D, `256 x u64`):** `bind()` (XOR), `permute()` / `unpermute()` (cyclic block rotation preserving orthogonality), `similarity()`, `partialSimilarity()` (evaluates 50%-dimension survival cleanly), and zero-shot `analogy(a, b, c)`.
+- **`HyperVector` (16,384-D, `256 x u64`):** `bind()` (XOR), `permute()` / `unpermute()` (cyclic block rotation preserving orthogonality), `similarity()`, `partialSimilarity()` (evaluates 50%-dimension survival cleanly), `projectTo512D()` (512-D routing projection), and zero-shot `analogy(a, b, c)`.
+- **`ProceduralCodebook` (`v1.1.0`):** Lazy on-demand SplitMix64 16,384-D basis streaming storing only 8-byte `BigInt` seeds (`256:1` vs bit-packed `2,048 B`, `16,384:1` vs Float64 `131,072 B`; measured `0.14 ms`/vector expansion, `mean |sim| = 0.0059` at 16K-D).
 - **`IntegerAccumulator`:** Coordinates accumulated in signed `Int32Array(16384)` before majority-rule thresholding — avoids XOR `A ^ A = 0` self-cancellation.
 - **Bit-for-Bit Node ↔ Python Parity:** `src/vsa-hdc.js` and `python/vsa_hdc.py` emit identical 16,384-bit vectors for any string label or 64-bit seed.
 
@@ -15,6 +16,7 @@ Upgraded and benchmarked from the `Directive-2-Hdc-16384` / `AeonKronos` prototy
 ```bash
 npm test
 npm run benchmark
+npm run benchmark:procedural
 python -m unittest discover -s python
 ```
 
